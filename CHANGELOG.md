@@ -24,6 +24,14 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Package scaffold at `0.0.0` with the OpenCode V2 SDK, built ESM entrypoints
+  for both the package root and `/server`, and plugin id
+  `crisesarmiento.safety-gate` (pending confirmation before `0.1.0`).
+- Non-throwing setup and an evaluate hook with an **ask** error fallback.
+  Normal decisions remain unchanged; rules and configuration validation are
+  deferred to later issues.
+- TypeScript build, lint and packed-and-installed package contract tests,
+  coordinated by `npm run verify`, plus pull-request CI.
 - `docs/opencode-v2-api-notes.md`: V2 API facts, official documentation and
   `anomalyco/opencode` v2.4.2 source links, each marked verified-from-code
   or inferred, plus the unverified spike list.
