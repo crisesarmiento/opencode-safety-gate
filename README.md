@@ -18,9 +18,11 @@ OpenCode or of any other organization.
 
 ## Status
 
-Pre-0.1. This repository contains the specification and the work plan only;
-there is no runtime code in the tree yet. Implementation is split into small
-issues, one branch and one pull request each. See
+Pre-0.1. The package scaffold and V2 permission hook are implemented; the hook
+currently leaves normal decisions unchanged. Rules, configuration validation,
+the parser and path protection are not implemented yet. The behavior described
+below is the planned MVP, not protection provided by this scaffold.
+Implementation is split into small issues, one branch and one pull request each. See
 [docs/SPEC.md](docs/SPEC.md) for the MVP contract,
 [docs/TEST-CASES.md](docs/TEST-CASES.md) for the expected behavior, and
 [docs/opencode-v2-api-notes.md](docs/opencode-v2-api-notes.md) for the V2 API
@@ -149,9 +151,25 @@ them.
 
 ## Development
 
-Not defined yet. The first issue adds a single `verify` command (lint,
-typecheck and tests) that runs from the repository root; see
-[AGENTS.md](AGENTS.md).
+From the repository root:
+
+```sh
+npm ci
+npm run verify
+npm run build
+npm pack --dry-run
+```
+
+`verify` runs lint, typecheck and tests in that order, stopping on failure.
+The tests build the package, pack it and install the tarball in an isolated
+temporary directory (not a workspace link). They check both exported
+entrypoints, setup with missing or invalid options, and the evaluate hook's
+error fallback to **ask**, without running OpenCode.
+
+`build` emits `dist/server.js`. The package includes only `dist/`, `README.md`,
+`LICENSE` and `package.json`; `dist/` is generated, not committed. Pull requests
+run `npm ci` and `npm run verify` in CI. See [AGENTS.md](AGENTS.md) for the
+verification and contribution contract.
 
 ## Contributing
 
