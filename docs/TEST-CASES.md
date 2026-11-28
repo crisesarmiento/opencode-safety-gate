@@ -12,6 +12,9 @@ Conventions:
 - Compound commands take the strictest result of their parts.
 - Rows marked **(open)** depend on an open question in the spec and may
   change when it is decided.
+- Rows marked **(core)** are fed to the core parser as a single command
+  string. They are not what `ctx.permission.hook("evaluate")` receives.
+  See [As the adapter sees it](#as-the-adapter-sees-it).
 
 ## Git push: flags
 
@@ -56,7 +59,7 @@ Conventions:
 
 | # | Command | Expect | Rule |
 | --- | --- | --- | --- |
-| C1 | `git -C ../other push origin feat/login` | A | `git.push.feature` **(open)** |
+| C1 | `git -C ../other push origin feat/login` | A | `git.push.feature` (MVP ignores `<dir>`; confinement is v0.2) |
 | C2 | `git -C ../other push --force origin feat/login` | D | `git.push.force` |
 | C3 | `git -C ../other push origin main` | K | `git.push.protected` |
 | C4 | `git -C "$DIR" push origin feat/login` | K | `git.push.unknown` |
@@ -66,16 +69,21 @@ Conventions:
 
 ## `cd` and chains
 
+H1 and H2 (and H3, H8) include a leading `cd`. The **core parser** still
+sees the full string. The OpenCode adapter does not: `cd` becomes an
+`external_directory` action and the rest is a separate `shell` resource.
+Adapter-view rows for H1 and H2 are E3 and E4 below.
+
 | # | Command | Expect | Rule |
 | --- | --- | --- | --- |
-| H1 | `cd /tmp && git push --force origin feat/login` | D | `git.push.force` |
-| H2 | `cd repo && git push origin main` | K | `git.push.protected` |
-| H3 | `cd repo && git push origin feat/login` | A | `git.push.feature` |
+| H1 | `cd /tmp && git push --force origin feat/login` | D | `git.push.force` **(core)** |
+| H2 | `cd repo && git push origin main` | K | `git.push.protected` **(core)** |
+| H3 | `cd repo && git push origin feat/login` | A | `git.push.feature` **(core)** |
 | H4 | `git status && git push origin main` | K | `git.push.protected` |
 | H5 | `git push origin feat/login; git push --force origin feat/login` | D | `git.push.force` |
 | H6 | `git push origin feat/login \|\| git push origin main` | K | `git.push.protected` |
 | H7 | `git fetch; git reset --hard origin/main` | K | `git.reset.hard` |
-| H8 | `cd "$DIR" && rm -rf build` | K | `rm.recursive` |
+| H8 | `cd "$DIR" && rm -rf build` | K | `rm.recursive` **(core)** |
 | H9 | `true & git push -f origin x` | D | `git.push.force` |
 | H10 | `git push origin feat/login` followed by a newline and `git push -f origin x` | D | `git.push.force` |
 
@@ -201,6 +209,7 @@ Applies to write, edit and patch tool calls.
 | W3 | write `.env.example` | A | none |
 | W4 | write `src/envelope.ts` | A | none |
 | W5 | edit `.opencode/plugins/guard.js` | D | `path.plugins` |
+| W5b | edit `.opencode/plugin/guard.js` (singular directory) | D | `path.plugins` |
 | W6 | edit `<config dir>/plugins/guard.js` | D | `path.plugins` |
 | W7 | write `./subdir/../.env` (normalized to `.env`) | D | `path.env` |
 | W8 | write a symlink path whose target is `.env` | D | `path.env` |
@@ -208,6 +217,8 @@ Applies to write, edit and patch tool calls.
 | W10 | write `certs/server.pem` with `sensitivePaths: ["**/*.pem"]` | D | `path.sensitive` |
 | W11 | write `src/index.ts` | A | none |
 | W12 | write a path that cannot be resolved (no project directory) | K | fail closed |
+| W13 | write `opencode.json` or `opencode.jsonc` | D | `path.config` |
+| W14 | write `.opencode/opencode.json` or `.opencode/opencode.jsonc` | D | `path.config` |
 
 ## Fail closed and configuration
 
@@ -216,10 +227,36 @@ Applies to write, edit and patch tool calls.
 | F1 | an empty command | A | none |
 | F2 | a command longer than the size limit | K | unparseable |
 | F3 | the rules engine throws internally | K | fail closed |
-| F4 | no ask prompt available (non-interactive host) and the rule gives K | D | fail closed **(open)** |
+| F4 | unattended host and the rule gives K | K from the adapter; the host turns it into D | host behavior, not the adapter |
 | F5 | a user `allow` pattern matches `git push --force origin x` | D | `git.push.force` (allow never overrides deny) |
 | F6 | `overrides: { "git.push.unknown": "allow" }` and `git push` | A | `git.push.unknown` overridden |
-| F7 | a rules file with an unknown key | plugin fails to load | schema error |
-| F8 | a rules file with an invalid regular expression | plugin fails to load | schema error |
+| F7 | a rules file with an unknown key | setup does not throw; evaluate asks on every `shell`/`edit` | degraded mode |
+| F8 | a rules file with an invalid regular expression | setup does not throw; evaluate asks on every `shell`/`edit` | degraded mode |
 | F9 | OpenCode's own decision is deny and the gate says allow | D | adapter only tightens |
 | F10 | the command contains `--token=abc123` and the log level is `debug` | log shows `--token=<redacted>` | redaction |
+
+
+## As the adapter sees it
+
+Events arriving at `ctx.permission.hook("evaluate")`. OpenCode's portable
+shell scanner splits the command **before** the hook. These rows are the
+contract for the adapter issue; the core-parser rows above stay valid when
+the engine is given a raw string.
+
+| # | What the hook receives | Expect | Rule / notes |
+| --- | --- | --- | --- |
+| E1 | `action: "shell"`, `resources: ["git push --force origin feat/login"]` | D | `git.push.force` |
+| E2 | `action: "shell"`, `resources: ["git push origin feat/login", "git push --force origin feat/login"]` | D | strictest of the resources (`git.push.force`) |
+| E3 | User-visible `cd /tmp && git push --force origin feat/login` (H1) arrives as `action: "external_directory"` for `/tmp` and a separate `action: "shell"` with `resources: ["git push --force origin feat/login"]`. The `cd` is not a `shell` resource. | D on the `shell` event | `git.push.force` |
+| E4 | User-visible `cd repo && git push origin main` (H2) arrives as `external_directory` plus `shell` `["git push origin main"]`. | K on the `shell` event | `git.push.protected` |
+| E5 | Scanner cannot analyze the command: one `shell` resource with the **entire** command, plus `metadata.reason`. | K | unparseable (the gate uses its own parser) |
+| E6 | Same as E5, but a native `shell` deny rule is already configured. OpenCode throws `UnverifiableError` **before** the hook; the gate never sees the event. | n/a (no hook call) | host `UnverifiableError` |
+| E7 | `action: "edit"` or `"patch"`, `resources` are already resolved paths (for example an absolute path to `.env`). | D | `path.env` (anchor leftovers against `ctx.location.directory`) |
+| E8 | Degraded mode (invalid config). Any `shell` or `edit`/`patch` event. | K | degraded mode, with the config-error reason |
+| E9 | The evaluate callback throws. | K | fail-closed `try/catch` |
+| E10 | Current `effect` is `deny` and the gate would allow; `message` is already set. | D, message unchanged | tighten-only |
+| E11 | A user-typed `!cmd` in the TUI. | n/a (no hook call) | out of scope |
+| E12 | Write `opencode.json` / `opencode.jsonc` or `.opencode/opencode.json(c)`. | D | `path.config` |
+
+Write-path rows W1–W12 (and W5b) also apply when the same paths arrive as
+resolved `edit`/`patch` resources.

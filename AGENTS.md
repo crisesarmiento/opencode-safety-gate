@@ -15,6 +15,8 @@ does not exist yet, it is written as such; do not invent a green result.
   why.
 - Architecture and expected behavior: [docs/SPEC.md](docs/SPEC.md) and
   [docs/TEST-CASES.md](docs/TEST-CASES.md).
+- OpenCode V2 API facts used by the spec:
+  [docs/opencode-v2-api-notes.md](docs/opencode-v2-api-notes.md).
 
 ## Review
 
