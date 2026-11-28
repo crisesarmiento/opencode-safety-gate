@@ -7,12 +7,23 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- README install: npm after the first release only (the `github:` route is
+  withdrawn until then). Pinning is an exact version or a full commit hash;
+  ranges auto-update. `plugin add` writes the global config. The plugin id
+  is `crisesarmiento.safety-gate`. The README uses V2 names (`permissions`,
+  `shell`) and explains what the gate adds over native permissions and
+  policies.
+- `docs/SPEC.md` aligned with the OpenCode V2 permission hook: fail-closed
+  `setup` (degraded mode), tighten-only, `exports` for both `"."` and
+  `"./server"`, `path.config` and `.opencode/plugin/`, unattended **ask**
+  handled by the host, `git -C` confinement deferred to v0.2.
+- `docs/TEST-CASES.md`: H1/H2 marked as core-parser rows; new "As the
+  adapter sees it" table; invalid config is degraded mode, not a failed load.
+
 ### Added
 
-- Project README with the threat model, the planned install and the
-  `opencode.json` configuration example.
-- MVP specification (`docs/SPEC.md`) and a behavior-driven test-case table
-  (`docs/TEST-CASES.md`).
-- Agent and contributor workflow in `AGENTS.md`, with `CLAUDE.md` linking to it.
-- Pinned cstack v0.1.1 skills (`correct`, `sharpen`).
-- `Verification` block in the pull request template.
+- `docs/opencode-v2-api-notes.md`: V2 API facts, official documentation and
+  `anomalyco/opencode` v2.4.2 source links, each marked verified-from-code
+  or inferred, plus the unverified spike list.
