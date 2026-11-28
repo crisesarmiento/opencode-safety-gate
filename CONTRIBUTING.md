@@ -15,14 +15,14 @@ Security vulnerabilities should be reported privately. See
    is the working branch). One issue = one branch = one small pull request.
 3. **Make a small, focused change.** If the work grows, split it into another
    issue and another PR.
-4. **Run lint and tests locally** and fix failures before opening the PR.
+4. **Run `verify` (lint, typecheck and tests) locally** and fix failures before opening the PR.
 5. **Open a pull request** using the PR template. Link the issue with
    `Closes #N`.
 6. **Squash merge** only, once review and CI are green. The branch should be
    deleted after the merge.
 
-Do not push commits to the default branch. Do not force-push to shared
-branches except when asked to rebase a feature branch.
+Do not push commits to the default branch. Merge, do not rebase, a branch that
+is already pushed, and do not force-push it.
 
 ## Commit messages
 
