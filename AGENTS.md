@@ -1,13 +1,12 @@
 # opencode-safety-gate
 
-Commands and paths below are what this repository actually has. When a command
-does not exist yet, it is written as such; do not invent a green result.
+Commands and paths below are what this repository actually has.
 
 ## Verify
 
 - One command from the repository root: `npm run verify` (lint, typecheck and
-  tests, in that order). **Not defined yet**: the scaffold issue adds it. Until
-  then do not claim a green result.
+  tests, in that order). Install the locked dependencies with `npm ci` first.
+  Tests build, pack and install the package to check its shipped entrypoints.
 - Focused verification: the same command, or the narrowest test file the issue
   names.
 - Every PR pastes the command, its exit code and the result in the
